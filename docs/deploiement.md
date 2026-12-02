@@ -1,35 +1,33 @@
-# Déploiement (CD) — à arbitrer
+# Déploiement (CD) — Azure App Service
 
-Statut au 02/12/2026 : **en attente du point avec Paul Chevalier (03/12)**.
+Décision du 02/12/2026 : déploiement sur **Azure App Service**, base
+**Azure Database for PostgreSQL**. Le VPS de formation reste le plan B.
 
-La CI est en place : chaque fusion sur `main` publie l'image
-`ghcr.io/socratiz-training/atelier-cicd-demo:<commit>`. Cette image est valable
-pour les deux cibles ci-dessous ; seul le dernier maillon change.
+La CI publie à chaque fusion sur `main` l'image publique
+`ghcr.io/socratiz-training/atelier-cicd-demo:<commit>`.
 
-## Cible A — Azure App Service (proposition de Paul)
+## Principe
 
-App Service « Web App for Containers », un conteneur par stagiaire, PostgreSQL managé.
+Une fois formé, un FDE ne touche ni au code ni au portail Azure : il donne ses
+instructions à Claude, relit la pull request et la fusionne. Le déploiement
+part tout seul. La configuration Azure ci-dessous est faite **une fois, par un
+administrateur**.
 
-À obtenir :
+## Configuration Azure (administrateur)
 
-| Élément | Où il va | Remarque |
+| Étape | Où | Ce qu'on fait |
 |---|---|---|
-| Identité de déploiement (OIDC fédérée de préférence) | secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | pas de mot de passe stocké dans GitHub |
-| Nom de chaque Web App | variable `AZURE_WEBAPP_NAME` (ou un environnement GitHub par stagiaire) | un App Service par stagiaire |
-| Accès de l'App Service à GHCR | réglage côté Azure | dépôt public : image publique, rien à faire |
-| Variables d'application | `ENVIRONNEMENT=recette`, `PORT=8000` | réglées dans l'App Service |
+| 1 | Azure | Web App Linux « conteneur », image `ghcr.io/socratiz-training/atelier-cicd-demo:latest` (registre public) ; variables `WEBSITES_PORT=8000`, `ENVIRONNEMENT=recette`, `DATABASE_URL` (voir `base-de-donnees.md`) |
+| 2 | Azure | Identité managée `id-atelier-cicd` + information d'identification fédérée : GitHub, `Socratiz-Training/atelier-cicd-demo`, branche `main` |
+| 3 | Azure | Rôle *Website Contributor* pour cette identité, sur la Web App uniquement |
+| 4 | GitHub | Secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` ; variable `AZURE_WEBAPP_NAME` |
+| 5 | GitHub | Workflow de déploiement (à venir) : connexion OIDC, passage de la Web App sur l'image du commit, contrôle de `/api/info` |
 
-Workflow visé : `azure/login` puis `azure/webapps-deploy` avec l'image du commit,
-puis appel de `/health` pour vérifier la version en ligne.
-
-## Cible B — VPS de formation (prototype A04)
-
-Architecture du kit A04 : VPS Docker dédié, connecteur de déploiement Claude,
-un conteneur par binôme. Rien à changer dans l'image.
+Aucun mot de passe n'est stocké dans GitHub : la connexion à Azure passe par OIDC.
+Le mot de passe de la base ne vit que dans les variables de la Web App.
 
 ## Questions ouvertes
 
-1. Azure ou VPS pour la promo pilote ?
-2. Dépôts des stagiaires publics ou privés ? (GitHub Free : pas de règles
+1. Dépôts des stagiaires publics ou privés ? (GitHub Free : pas de règles
    d'environnement ni de branches protégées sur les dépôts privés)
-3. Une identité de déploiement par stagiaire ou une identité commune ?
+2. Une identité de déploiement par stagiaire ou une identité commune ?
