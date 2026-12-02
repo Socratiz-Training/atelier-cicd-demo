@@ -21,7 +21,7 @@ branche ──► pull request ──► CI (lint + tests) ──► fusion sur 
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 uvicorn app.main:app --reload        # http://localhost:8000
-pytest                               # les tests
+pytest                               # les tests (ceux de la base demandent DATABASE_URL)
 ruff check . && ruff format --check .  # le lint
 ```
 
@@ -46,6 +46,8 @@ le nouveau numéro de version.
 | `app/` | l'application FastAPI, son gabarit et la charte (`static/charte.css`) |
 | `tests/` | les tests, joués par la CI à chaque pull request |
 | `.github/workflows/ci.yml` | la CI et la publication de l'image |
-| `docs/deploiement.md` | la partie déploiement, en cours d'arbitrage |
+| `migrations/` | la structure de la base, en fichiers SQL numérotés |
+| `docs/base-de-donnees.md` | le modèle, les règles et six requêtes pour s'exercer |
+| `docs/deploiement.md` | la partie déploiement (Azure App Service) |
 
 Application de formation : données fictives uniquement, aucun secret dans le dépôt.

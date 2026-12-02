@@ -34,6 +34,20 @@
       <div><dt>Environnement</dt><dd>{{ environnement }}</dd></div>
       <div><dt>Construite le</dt><dd>{{ date_construction or "—" }}</dd></div>
     </dl>
+
+    <h2>Journal des déploiements</h2>
+    {% if base == "ok" and deploiements %}
+    <table class="journal" data-testid="journal">
+      <thead><tr><th>Version</th><th>Environnement</th><th>Déployée le</th></tr></thead>
+      <tbody>
+        {% for d in deploiements %}
+        <tr><td>{{ d.version }}</td><td>{{ d.environnement }}</td><td>{{ d.deploye_le }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="etat-base" data-testid="etat-base">Base de données : {{ base }}.</p>
+    {% endif %}
   </main>
 
   <footer>Socratiz · Cercle FDE · application de formation, données fictives uniquement.</footer>
