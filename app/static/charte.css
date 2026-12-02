@@ -1,0 +1,148 @@
+/* Charte Socratiz : #1A4C7D · #66BED2 · #ABFFEF · #57D9C1 · #FFEB94 · #FF7C80
+   Toutes les couleurs passent par ces variables : ne jamais en écrire en dur ailleurs. */
+:root {
+  --br-blue:  #1A4C7D;   /* bleu Socratiz            */
+  --br-sky:   #66BED2;   /* accent principal          */
+  --br-mint:  #ABFFEF;   /* accent clair              */
+  --br-teal:  #57D9C1;   /* validation / succès       */
+  --br-sand:  #FFEB94;   /* attention                 */
+  --br-coral: #FF7C80;   /* alerte — réservé          */
+
+  --bg:     #F4F7F9;
+  --ink:    #1A4C7D;
+  --ink-2:  #5A6B7D;
+  --line:   #E3E8EC;
+
+  /* Bahnschrift est la police de la charte (livrée avec Windows, non hébergeable). */
+  --font: "Bahnschrift", "DIN Next LT Pro", "Segoe UI Variable Display", "Segoe UI",
+          system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+header {
+  background: var(--br-blue);
+  color: #fff;
+  border-bottom: 4px solid var(--br-sky);
+}
+
+.bandeau {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.bandeau img { height: 40px; display: block; }
+
+.bandeau .atelier {
+  font-size: 14px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--br-mint);
+}
+
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 24px 24px;
+}
+
+h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.filet {
+  width: 72px;
+  height: 4px;
+  background: var(--br-sky);
+  border: 0;
+  margin: 0 0 32px;
+}
+
+.message {
+  background: #fff;
+  border: 1px solid var(--br-blue);
+  box-shadow: 6px 6px 0 var(--br-sky);
+  padding: 24px 28px;
+  font-size: 24px;
+  margin-bottom: 48px;
+}
+
+h2 {
+  font-size: 22px;
+  margin: 0 0 16px;
+}
+
+.pipeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 48px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  counter-reset: etape;
+}
+
+.pipeline li {
+  background: #fff;
+  border-top: 4px solid var(--br-teal);
+  padding: 16px;
+  counter-increment: etape;
+}
+
+.pipeline li::before {
+  content: counter(etape, decimal-leading-zero);
+  display: block;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+
+.pipeline strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.pipeline span { font-size: 14px; color: var(--ink-2); }
+
+.version {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.version div {
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+}
+
+.version dt { font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+.version dd { margin: 0; font-family: var(--mono); font-size: 16px; }
+
+footer {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 720px) {
+  .pipeline, .version { grid-template-columns: 1fr; }
+  h1 { font-size: 30px; }
+}

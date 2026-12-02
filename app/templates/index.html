@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Atelier CI/CD · Cercle FDE Socratiz</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='charte.css') }}">
+</head>
+<body>
+  <header>
+    <div class="bandeau">
+      <img src="{{ url_for('static', path='socratiz-blanc-mot.png') }}" alt="Socratiz">
+      <span class="atelier">Cercle FDE · Atelier CI/CD</span>
+    </div>
+  </header>
+
+  <main>
+    <h1>De l'idée à la mise en production</h1>
+    <hr class="filet">
+
+    <p class="message" data-testid="message">{{ message }}</p>
+
+    <h2>Le chemin d'un changement</h2>
+    <ol class="pipeline">
+      {% for titre, detail in etapes %}
+      <li><strong>{{ titre }}</strong><span>{{ detail }}</span></li>
+      {% endfor %}
+    </ol>
+
+    <h2>Ce qui tourne ici</h2>
+    <dl class="version">
+      <div><dt>Version</dt><dd data-testid="version">{{ version_courte }}</dd></div>
+      <div><dt>Environnement</dt><dd>{{ environnement }}</dd></div>
+      <div><dt>Construite le</dt><dd>{{ date_construction or "—" }}</dd></div>
+    </dl>
+  </main>
+
+  <footer>Socratiz · Cercle FDE · application de formation, données fictives uniquement.</footer>
+</body>
+</html>
