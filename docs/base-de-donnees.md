@@ -86,22 +86,42 @@ Attendu : le commit de la dernière fusion sur `main`.
 
 ## Mise en place (administrateur, une fois)
 
-**Sur Azure** : un serveur « Azure Database for PostgreSQL – Serveur flexible »,
-une base `atelier`, l'accès réseau ouvert aux services Azure. Dans la Web App,
-la variable d'application :
+**Sur Azure** (fait le 03/12/2026 par `infra/creer-environnement-formation.sh`) :
+un serveur « Azure Database for PostgreSQL – Serveur flexible »,
+`socratiz-training-pg`, ouvert aux seuls services Azure. Il contient **une base et
+un compte par environnement** : `atelier_staging` pour la recette, `atelier_prod`
+pour la production. La recette ne peut donc pas toucher aux données de production.
+
+Les requêtes SQL lancées par le script, pour chaque environnement :
+
+```sql
+-- Crée le compte de l'application (mot de passe généré, jamais affiché).
+CREATE ROLE atelier_staging LOGIN PASSWORD '<généré>';
+-- Permet à l'administrateur de créer une base au nom de ce compte.
+GRANT atelier_staging TO CURRENT_USER;
+-- Crée la base, dont le compte est propriétaire.
+CREATE DATABASE atelier_staging OWNER atelier_staging;
+-- (dans la base) Donne au compte le schéma « public », où les migrations créent les tables.
+ALTER SCHEMA public OWNER TO atelier_staging;
+```
+
+L'adresse complète de chaque base, mot de passe compris, est rangée **uniquement**
+dans le Key Vault `socratiz-training-kv` (`database-url-staging`,
+`database-url-prod`). La Web App la lit directement depuis le coffre :
 
 ```
-DATABASE_URL = postgresql://<utilisateur>:<mot de passe>@<serveur>.postgres.database.azure.com:5432/atelier?sslmode=require
+DATABASE_URL = @Microsoft.KeyVault(SecretUri=https://socratiz-training-kv.vault.azure.net/secrets/database-url-staging/)
 ```
 
-Le mot de passe ne va **que** dans les variables de la Web App, jamais dans le dépôt.
+Le mot de passe n'apparaît ni dans le dépôt, ni dans GitHub, ni dans les réglages de la Web App.
 
 **Le compte en lecture seule** pour les FDE, à créer une fois après le premier
-déploiement (mot de passe choisi par l'administrateur, hors dépôt) :
+déploiement, dans chaque base. Son mot de passe est choisi par l'administrateur
+et rangé dans le Key Vault, jamais dans le dépôt :
 
 ```sql
 CREATE ROLE fde_lecture LOGIN PASSWORD '<mot de passe>';
-GRANT CONNECT ON DATABASE atelier TO fde_lecture;
+GRANT CONNECT ON DATABASE atelier_prod TO fde_lecture;
 GRANT USAGE ON SCHEMA public TO fde_lecture;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO fde_lecture;
 -- Les tables créées par les prochaines migrations seront lisibles aussi.

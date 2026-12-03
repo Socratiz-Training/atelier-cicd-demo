@@ -1,0 +1,20 @@
+{
+  "Name": "training-webapp-deployer",
+  "IsCustom": true,
+  "Description": "GitHub Actions : change l'image conteneur d'une Web App de formation, la redemarre et lit sa metrique de sante. Deliberement SANS Microsoft.Web/sites/publishxml/action (pas de credentials Kudu).",
+  "Actions": [
+    "Microsoft.Web/sites/read",
+    "Microsoft.Web/sites/config/read",
+    "Microsoft.Web/sites/config/write",
+    "Microsoft.Web/sites/config/list/action",
+    "Microsoft.Web/sites/restart/action",
+    "Microsoft.Insights/metrics/read",
+    "Microsoft.Insights/metricDefinitions/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/8166c4e5-f308-4ebe-a6fa-08f893ff777b/resourceGroups/training-rg"
+  ]
+}
