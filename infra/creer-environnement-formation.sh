@@ -114,7 +114,22 @@ ouvrir_pare_feu_temporaire() {
   ip=$(curl -s https://api.ipify.org)
   az_ postgres flexible-server firewall-rule create -g "$RG" -n "$PG" \
     --rule-name poste-admin-temporaire --start-ip-address "$ip" --end-ip-address "$ip" -o none
-  trap 'az_ postgres flexible-server firewall-rule delete -g "$RG" -n "$PG" --rule-name poste-admin-temporaire --yes -o none' EXIT
+  trap refermer_pare_feu_temporaire EXIT
+}
+
+# Le verrou anti-suppression du serveur bloque aussi la suppression de ses règles
+# de pare-feu : on le lève le temps de refermer, puis on le remet.
+refermer_pare_feu_temporaire() {
+  local verrou=(-n ne-pas-supprimer -g "$RG" --resource "$PG"
+    --resource-type Microsoft.DBforPostgreSQL/flexibleServers)
+  local verrouille
+  verrouille=$(az_ lock list -g "$RG" --resource "$PG" \
+    --resource-type Microsoft.DBforPostgreSQL/flexibleServers --query "length(@)" -o tsv)
+  [[ "$verrouille" != 0 ]] && az_ lock delete "${verrou[@]}"
+  az_ postgres flexible-server firewall-rule delete -g "$RG" -n "$PG" \
+    --rule-name poste-admin-temporaire --yes -o none
+  [[ "$verrouille" != 0 ]] && az_ lock create "${verrou[@]}" -t CanNotDelete -o none
+  return 0
 }
 
 # Sur Azure, le schéma « public » d'une base neuve n'appartient pas au propriétaire
