@@ -11,8 +11,8 @@ commit.
 ## Le chemin d'un changement
 
 ```
-branche ──► pull request ──► CI (lint + tests) ──► fusion sur main ──► image GHCR ──► déploiement
-                               ▲ bloque si rouge                                        (à venir)
+branche ──► pull request ──► CI (lint + tests) ──► fusion sur main ──► image ACR ──► recette ──► approbation ──► production
+                               ▲ bloque si rouge                                      (training-staging)          (training-prod)
 ```
 
 ## Lancer en local
@@ -45,9 +45,10 @@ le nouveau numéro de version.
 |---|---|
 | `app/` | l'application FastAPI, son gabarit et la charte (`static/charte.css`) |
 | `tests/` | les tests, joués par la CI à chaque pull request |
-| `.github/workflows/ci.yml` | la CI et la publication de l'image |
+| `.github/workflows/ci.yml` | la CI, la publication de l'image et le déploiement |
+| `infra/` | la création de l'environnement Azure de formation et ses rôles (administrateur) |
 | `migrations/` | la structure de la base, en fichiers SQL numérotés |
 | `docs/base-de-donnees.md` | le modèle, les règles et six requêtes pour s'exercer |
-| `docs/deploiement.md` | la partie déploiement (Azure App Service) |
+| `docs/deploiement.md` | le déploiement sur Azure App Service, les rôles et les secrets |
 
 Application de formation : données fictives uniquement, aucun secret dans le dépôt.

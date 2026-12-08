@@ -1,9 +1,13 @@
-# Intégration continue et livraison de l'image.
+# Intégration et déploiement continus.
 #
 # - Sur chaque pull request : lint + tests. La PR ne se fusionne que si c'est vert.
-# - Après fusion sur main : mêmes contrôles, puis l'image Docker est publiée
-#   dans le registre GitHub (GHCR), prête à être déployée.
-# Le déploiement (CD) fera l'objet d'un workflow séparé : voir docs/deploiement.md.
+# - Après fusion sur main : mêmes contrôles, puis
+#     1. recette (staging) : l'image est construite, poussée dans le registre Azure
+#        (ACR) et déployée sur training-staging ;
+#     2. production (prod) : APRÈS approbation humaine dans GitHub, la même image
+#        est déployée sur training-prod.
+# Connexion à Azure par OIDC : aucun mot de passe n'est stocké dans GitHub.
+# Le détail est dans docs/deploiement.md.
 name: CI
 
 on:
@@ -13,7 +17,11 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On annule une PR remplacée par un nouveau push, jamais un déploiement en cours.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GROUPE_RESSOURCES: training-rg
 
 jobs:
   controles:
@@ -58,36 +66,84 @@ jobs:
       - name: Tests (pytest)
         run: pytest -v
 
-  image:
-    name: Image publiée
+  staging:
+    name: Déploiement en recette
     needs: controles
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net
     permissions:
       contents: read
-      packages: write
+      id-token: write # jeton OIDC échangé contre un accès Azure
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: docker/login-action@v3
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@v2
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Connexion au registre Azure (ACR)
+        run: az acr login --name "${{ vars.AZURE_ACR_NAME }}"
 
       - id: meta
         name: Nom et date de l'image
         run: |
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "image=${{ vars.AZURE_ACR_NAME }}.azurecr.io/atelier-cicd-demo:${{ github.sha }}" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/build-push-action@v6
+      - name: Construction et publication de l'image
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           build-args: |
             VERSION_DEPLOYEE=${{ github.sha }}
             DATE_CONSTRUCTION=${{ steps.meta.outputs.date }}
-          tags: |
-            ${{ steps.meta.outputs.image }}:latest
-            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.image }}
+
+      - name: Mise en ligne sur la Web App
+        run: |
+          az webapp config set -g "$GROUPE_RESSOURCES" -n "${{ vars.AZURE_WEBAPP_NAME }}" \
+            --linux-fx-version "DOCKER|${{ steps.meta.outputs.image }}" -o none
+          az webapp restart -g "$GROUPE_RESSOURCES" -n "${{ vars.AZURE_WEBAPP_NAME }}"
+
+      - name: Vérification de la version en ligne
+        run: ./.github/scripts/attendre-version.sh "https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net" "${{ github.sha }}"
+
+  prod:
+    name: Déploiement en production
+    needs: staging
+    runs-on: ubuntu-latest
+    # L'environnement « prod » exige une approbation humaine dans GitHub.
+    environment:
+      name: prod
+      url: https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Exactement l'image validée en recette : rien n'est reconstruit.
+      - name: Mise en ligne sur la Web App
+        run: |
+          az webapp config set -g "$GROUPE_RESSOURCES" -n "${{ vars.AZURE_WEBAPP_NAME }}" \
+            --linux-fx-version "DOCKER|${{ needs.staging.outputs.image }}" -o none
+          az webapp restart -g "$GROUPE_RESSOURCES" -n "${{ vars.AZURE_WEBAPP_NAME }}"
+
+      - name: Vérification de la version en ligne
+        run: ./.github/scripts/attendre-version.sh "https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net" "${{ github.sha }}"
